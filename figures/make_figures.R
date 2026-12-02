@@ -160,4 +160,116 @@ p <- ggplot(M, aes(i, j, fill = value)) + geom_tile(colour = "white") + geom_til
                                         plot.caption = element_text(hjust = 0, colour = INK2), plot.title.position = "plot",
                                         plot.caption.position = "plot", plot.background = element_rect(fill = "white", colour = NA))
 save(p, "fig10_scc_interactions.png", w = 10, h = 7.6)
+# ---- 11-14. discounting and the permafrost SCC ----
+DS <- rd("discounting_settings.csv")
+lev <- DS$setting
+B <- DS %>% select(setting, r_2020_2030, `Without permafrost` = SCC_SCM, `With permafrost` = SCC_SCM_permafrost) %>%
+  pivot_longer(c(`Without permafrost`, `With permafrost`), names_to = "run") %>%
+  mutate(lab = sprintf("%s  (near-term rate %.1f%%)", setting, 100 * r_2020_2030),
+         lab = factor(lab, levels = rev(unique(lab[match(lev, setting)]))), run = factor(run, levels = c("With permafrost", "Without permafrost")))
+p <- ggplot(B, aes(value, lab, fill = run)) + geom_col(position = position_dodge(0.78), width = 0.72) +
+  geom_text(aes(label = sprintf("%.0f", value)), position = position_dodge(0.78), hjust = -0.15, size = 3.6, colour = INK) +
+  scale_fill_manual(values = c("Without permafrost" = GREY, "With permafrost" = ORANGE), breaks = c("Without permafrost", "With permafrost"), name = NULL) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.12))) +
+  labs(x = "SCC 2020 ($ per tCO2, welfare to 2200)", y = NULL, title = "SCC with and without permafrost under different discounting",
+       subtitle = "SCM carbon cycle; same physics and DICE 2023 optimal controls in every row",
+       caption = "Near-term rate = consumption discount rate 2020–2030 implied on the DICE path. EPA 2023 ρ–η pairs (EPA 2023 Table 2.4.2) with no climate-risk premium;\nEPA calibrated them to 1.5/2.0/2.5% under stochastic RFF-SP growth, so on DICE's deterministic path they give different rates.\nConstant-rate rows discount the stream of marginal consumption losses.") +
+  th + theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(size = 11.5, colour = INK))
+save(p, "fig11_scc_discount_settings.png", w = 11, h = 7)
+
+DG <- rd("discounting_grid.csv") %>% select(premium, eta, SCM = dSCC_permafrost_SCM, DFAIR = dSCC_permafrost_DFAIR) %>%
+  pivot_longer(c(SCM, DFAIR), names_to = "cc") %>% mutate(cc = factor(cc, levels = c("SCM", "DFAIR")))
+p <- ggplot(DG, aes(factor(eta), factor(sprintf("%.1f%%", 100 * premium), levels = sprintf("%.1f%%", 100 * sort(unique(premium)))), fill = value)) +
+  geom_tile(colour = "white") + geom_text(aes(label = sprintf("%.1f", value)), size = 4.2, colour = INK) + facet_wrap(~cc) +
+  scale_fill_gradient(low = "#fde9e0", high = ORANGE, trans = "log10", name = "$ per tCO2") +
+  labs(x = "Elasticity of marginal utility η", y = "Climate-risk premium β_clim·π", title = "Permafrost's addition to the SCC across discounting choices",
+       subtitle = "SCC with permafrost minus SCC without; ρ = 0.1%",
+       caption = "DICE 2023 default: premium 2.5%, η = 0.95 (between the 0.75 and 1.0 columns of the top row). Colour scale is logarithmic.") +
+  th + theme(panel.grid = element_blank(), legend.position = "right")
+save(p, "fig12_permafrost_scc_discount_grid.png", h = 6)
+
+TM <- rd("permafrost_damage_timing.csv")
+wcols <- c("Undiscounted" = NA, "Discounted: DICE 2023 default" = "w_DICE 2023 default",
+           "Discounted: EPA 2023 pair (2.0% target)" = "w_EPA 2023 rho-eta pair (2.0% target)")
+TL <- bind_rows(lapply(names(wcols), function(k) {
+  w <- if (is.na(wcols[[k]])) 1 else TM[[wcols[[k]]]]
+  tibble(year = TM$year, panel = k, `Without permafrost` = TM$md_SCM * w, `With permafrost` = TM$`md_SCM + permafrost` * w)
+})) %>% pivot_longer(c(`Without permafrost`, `With permafrost`), names_to = "run") %>%
+  mutate(panel = factor(panel, levels = names(wcols)), run = factor(run, levels = c("Without permafrost", "With permafrost")))
+p <- ggplot(TL, aes(year, value, colour = run)) + geom_line(linewidth = 1.1) + geom_vline(xintercept = 2100, colour = GRID, linewidth = 0.8) +
+  facet_wrap(~panel, scales = "free_y") + scale_colour_manual(values = c("Without permafrost" = GREY, "With permafrost" = ORANGE), name = NULL) +
+  labs(x = NULL, y = "$ per tCO2 per year", title = "When the damages from a 2020 tonne of CO2 occur",
+       subtitle = "Marginal consumption loss per year from a 1 GtCO2 pulse in 2020, SCM carbon cycle",
+       caption = "Area under each discounted curve to 2200 = the SCC. Results stop at 2200 (the welfare horizon).") +
+  th + theme(strip.text = element_text(size = 12))
+save(p, "fig13_damage_timing.png", w = 12, h = 5)
+
+shown <- c("DICE 2023 default", "beta_clim = 0", "EPA 2023 rho-eta pair (2.5% target)", "EPA 2023 rho-eta pair (2.0% target)", "EPA 2023 rho-eta pair (1.5% target)")
+d_md <- TM$`md_SCM + permafrost` - TM$md_SCM
+CS <- bind_rows(lapply(shown, function(s) {
+  f <- d_md * TM[[paste0("w_", s)]]; cum <- c(0, cumsum(0.5 * (f[-1] + f[-length(f)])))
+  tibble(year = TM$year, setting = s, share = cum / max(cum[length(cum)], 1e-12))
+})) %>% mutate(setting = factor(setting, levels = shown))
+p <- ggplot(CS, aes(year, 100 * share, colour = setting)) + geom_line(linewidth = 1.1) +
+  geom_vline(xintercept = 2100, colour = GRID, linewidth = 0.8) +
+  scale_colour_manual(values = c(INK, BLUE, "#7a5195", "#c2477e", ORANGE), name = NULL) + guides(colour = guide_legend(nrow = 2)) +
+  labs(x = NULL, y = "% accrued", title = "How fast the permafrost addition to the SCC accrues",
+       subtitle = "Cumulative discounted permafrost increment, as % of its total to 2200 (SCM)",
+       caption = "Damages continue after 2200 and are not counted; see discounting_settings.csv for how fast the increment is still changing at 2200.") + th
+save(p, "fig14_permafrost_scc_accrual.png")
+# ---- 15-16. pulse-response test (Joos et al. 2013 protocol) ----
+PR <- rd("pulse_response_joos.csv") %>% filter(years_after_pulse >= 1)
+PL <- PR %>% select(model, years_after_pulse, Atmosphere = airborne, Ocean = ocean, Land = land) %>%
+  pivot_longer(c(Atmosphere, Ocean, Land), names_to = "where") %>% mutate(where = factor(where, levels = c("Atmosphere", "Ocean", "Land")))
+JO <- tibble(where = factor(c("Atmosphere", "Ocean", "Land"), levels = c("Atmosphere", "Ocean", "Land")), v = c(0.25, 0.59, 0.16), s = c(0.09, 0.12, 0.14))
+p <- ggplot(PL, aes(years_after_pulse, 100 * value, colour = model)) + geom_line(linewidth = 1.1) +
+  geom_errorbar(data = JO, aes(x = 1000, ymin = 100 * (v - s), ymax = 100 * (v + s)), inherit.aes = FALSE, width = 0.08, colour = INK, linewidth = 0.9) +
+  geom_point(data = JO, aes(x = 1000, y = 100 * v), inherit.aes = FALSE, shape = 15, size = 3.5, colour = INK) +
+  facet_wrap(~where) + scale_x_log10(breaks = c(1, 10, 100, 1000)) +
+  scale_colour_manual(values = c("SCM" = ORANGE, "SCM + permafrost" = RED, "DFAIR" = BLUE), name = NULL) +
+  labs(x = "Years after the 2015 pulse (log scale)", y = "% of the 100 GtC pulse", title = "Where a 100 GtC pulse goes",
+       subtitle = "CO2 held at 389 ppm, pulse in 2015 (Joos et al. 2013 protocol); no economy, no controls",
+       caption = "Black square: Joos et al. (2013) multi-model mean ± range given at 1000 years. SCM + permafrost: land excludes permafrost; the pulse's extra permafrost release\nis the gap (52% of the pulse by 1000 years), which is why airborne + ocean + land exceed 100%.") +
+  th + theme(strip.text = element_text(size = 13))
+save(p, "fig15_pulse_partition.png", w = 12, h = 5.4)
+p <- ggplot(PR, aes(years_after_pulse, dT, colour = model)) + geom_line(linewidth = 1.1) + scale_x_log10(breaks = c(1, 10, 100, 1000)) +
+  scale_colour_manual(values = c("SCM" = ORANGE, "SCM + permafrost" = RED, "DFAIR" = BLUE), name = NULL) +
+  labs(x = "Years after the 2015 pulse (log scale)", y = "Warming from the pulse (°C)", title = "Temperature response to a 100 GtC pulse",
+       subtitle = "Same experiment; DICE 2023 two-box temperature model in all three") + th
+save(p, "fig16_pulse_temperature.png")
+
+# ---- 17-18. SCC by feedback under the standard discounting set ----
+SB <- rd("shapley_by_discounting.csv") %>% filter(setting != "Undiscounted")
+setlev <- c("DICE 2023 default", "beta_clim = 0", "EPA 2023 rho-eta pair (1.5% target)", "EPA 2023 rho-eta pair (2.0% target)", "EPA 2023 rho-eta pair (2.5% target)")
+SB <- SB %>% mutate(setting = factor(setting, levels = setlev), lab = factor(nm[process], levels = rev(nm[lv])))
+p <- ggplot(SB, aes(pct_of_total_SCC, lab, fill = setting)) + geom_col(position = position_dodge(0.85), width = 0.8) +
+  geom_vline(xintercept = 0, colour = INK) +
+  scale_fill_manual(values = c(INK2, BLUE, "#7a5195", "#c2477e", ORANGE), name = NULL) + guides(fill = guide_legend(ncol = 2)) +
+  labs(x = "Contribution, % of the total SCC", y = NULL, title = "Each feedback's share of the SCC under different discounting",
+       subtitle = "SCM + permafrost, 2020 emission; controls fixed at the DICE 2023 default optimum",
+       caption = "Shapley values over all 128 on/off combinations; welfare to 2200. Values in $/tCO2: shapley_by_discounting.csv.") +
+  th + theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(size = 13, colour = INK))
+save(p, "fig17_scc_by_feedback_discounting.png", h = 7)
+ST <- rd("shapley_timing_undiscounted.csv") %>% select(year, all_of(lv)) %>% pivot_longer(-year, names_to = "process") %>%
+  mutate(lab = factor(nm[process], levels = nm[lv]))
+p <- ggplot(ST, aes(year, value, colour = lab)) + geom_hline(yintercept = 0, colour = INK) + geom_line(linewidth = 1.1) +
+  scale_colour_manual(values = c(BLUE, "#7fb2ea", "#2f9e44", "#8cc78f", "#c2477e", "#7a5195", ORANGE), name = NULL) + guides(colour = guide_legend(nrow = 3)) +
+  labs(x = NULL, y = "$/tCO2 per year", title = "When each feedback's contribution to the SCC occurs",
+       subtitle = "Shapley value of each year's marginal damage from a 2020 tonne; SCM + permafrost, controls fixed",
+       caption = "Undiscounted: weight 1 on every year. Positive = feedback raises damages in that year.") + th
+save(p, "fig18_feedback_timing_undiscounted.png", h = 6)
+
+# ---- 19. gradual-only permafrost ----
+GO <- rd("gradual_only_comparison.csv") %>% filter(carbon == "SCM") %>% mutate(setting = factor(setting, levels = setlev),
+       thaw = factor(thaw, levels = c("gradual only", "gradual + abrupt (current)")))
+p <- ggplot(GO, aes(dSCC_permafrost, setting, fill = thaw)) + geom_col(position = position_dodge(0.78), width = 0.72) +
+  geom_text(aes(label = sprintf("%.1f", dSCC_permafrost)), position = position_dodge(0.78), hjust = -0.15, size = 3.8, colour = INK) +
+  scale_y_discrete(limits = rev(setlev)) + scale_x_continuous(expand = expansion(mult = c(0, 0.12))) +
+  scale_fill_manual(values = c("gradual only" = "#f4a582", "gradual + abrupt (current)" = ORANGE), breaks = c("gradual only", "gradual + abrupt (current)"), name = NULL) +
+  labs(x = "Permafrost addition to the SCC ($ per tCO2)", y = NULL, title = "Permafrost's addition to the SCC: gradual thaw only vs with abrupt thaw",
+       subtitle = sprintf("SCM; controls fixed. Release by 2100 / 2200: gradual only %.0f / %.0f GtC, with abrupt %.0f / %.0f GtC",
+                          GO$release_2100_GtC[GO$thaw == "gradual only"][1], GO$release_2200_GtC[GO$thaw == "gradual only"][1],
+                          GO$release_2100_GtC[GO$thaw != "gradual only"][1], GO$release_2200_GtC[GO$thaw != "gradual only"][1])) +
+  th + theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(size = 12.5, colour = INK))
+save(p, "fig19_gradual_only.png", w = 11)
 cat("figures done\n")

@@ -4,8 +4,10 @@ Coupled forward model: DICE 2023 economy, two-box climate and welfare with a cho
   cfg = dict(carbon='dfair' | 'scm',          # DICE 2023 carbon cycle, or the process-based SCM
              perma=None | dict(m=1.0, abrupt='smooth' | 'none'),
              a2=dice2023.A2_STD, rartp=dice2023.RARTP_STD,   # damage coefficient, rate of time preference
+             eta=0.95,                           # elasticity of marginal utility (optional; DICE 2023 value)
              fbx={...}, KM=145.0,                # SCM feedback switches and fertilisation constant (optional)
-             E_fn=f(year), F_nonco2=f(year) or float)   # optional prescribed CO2 emissions and non-CO2 forcing
+             E_fn=f(year), F_nonco2=f(year) or float,   # optional prescribed CO2 emissions and non-CO2 forcing
+             ctrl=f(year) -> (MIU, S))           # optional control path (default: DICE 2023 optimal controls)
 
 Configurations used here: DICE 2023 (dfair), DICE 2023 + permafrost (dfair + perma), DICE-C (scm), DICE-CP
 (scm + perma). Controls are the DICE 2023 optimal paths; RK4 with dt = 0.05 yr from 2020.
@@ -37,7 +39,10 @@ def init(cfg):
 def rhs(S, y, T200, cfg, pulse_gtc=0.0):
     Tb1, Tb2, K, Ctot, Uacc, FGHG = S[:NE]
     L, aL, sig, eland, Fmisc, FGHGexo, CO2EGHGabateB, pback, remiss, miu, s = D.exo(y)
+    if 'ctrl' in cfg:                            # optional control path f(year) -> (MIU, S); default: DICE 2023 optimum
+        miu, s = cfg['ctrl'](y)
     T = Tb1 + Tb2
+    eta = cfg.get('eta', D.eta_)
     Yg = aL * (L / 1000.0) ** (1 - D.gamma_) * K ** D.gamma_
     Dfrac = cfg['a2'] * T ** D.a3_
     Cab = Yg * sig * remiss * pback / D.theta2_ / 1000.0 * miu ** D.theta2_
@@ -45,9 +50,9 @@ def rhs(S, y, T200, cfg, pulse_gtc=0.0):
     I = s * Y; Cons = Y - I
     ECo2 = (sig * Yg + eland) * (1 - miu)
     Vc = min(D.sd_cons_ ** 2 * (y - 2020), D.sd_cons_ ** 2 * 235)
-    STP = 1.0 / (1 + cfg['rartp']) ** (y - 2020) / (1 + -0.5 * Vc * D.eta_ ** 2) ** (y - 2020)
+    STP = 1.0 / (1 + cfg['rartp']) ** (y - 2020) / (1 + -0.5 * Vc * eta ** 2) ** (y - 2020)
     c = Cons * 1000.0 / L
-    U = (c ** (1 - D.eta_) - 1) / (1 - D.eta_) - 1
+    U = (math.log(c) if abs(eta - 1) < 1e-12 else (c ** (1 - eta) - 1) / (1 - eta)) - 1
     pi = len(S) - 5
     if cfg['carbon'] == 'dfair':
         R = S[NE:NE + 4]; Cum = S[NE + 4]
@@ -117,6 +122,11 @@ def scc(cfg, year=2020, nyears=180, base=None):
     -1000 * dW/dE / (dW/dC), with dW/dC = 1000 * scale1 * STP * c^-eta averaged over the pulse year."""
     b = base or run(cfg, nyears=nyears)
     p = run(cfg, pulse=(year, 1.0), nyears=nyears)
+    return scc_from(cfg, b, p, year)
+
+
+def scc_from(cfg, b, p, year=2020):
+    """SCC from an existing base run b and pulse run p (same discounting as cfg)."""
     i = year - 2020
-    mu = [1000 * D.scale1_ * b['cons'][j][1] * b['cons'][j][0] ** (-D.eta_) for j in (i, i + 1)]
+    mu = [1000 * D.scale1_ * b['cons'][j][1] * b['cons'][j][0] ** (-cfg.get('eta', D.eta_)) for j in (i, i + 1)]
     return -1000 * (p['Uacc'][-1] - b['Uacc'][-1]) / (0.5 * (mu[0] + mu[1]))

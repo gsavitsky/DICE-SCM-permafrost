@@ -1,0 +1,263 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,longtable}
+\usepackage[T1]{fontenc}
+\allowdisplaybreaks
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\ddt}[1]{\frac{\dd #1}{\dd t}}
+
+\title{DICE-SCM-permafrost: full systems of equations for the four configurations}
+\author{}
+\date{Transcribed from \texttt{models/*.py}}
+
+\begin{document}
+\maketitle
+
+\noindent
+The four configurations share the DICE 2023 economy, welfare and two-box climate (Sections~\ref{sec:econ}--\ref{sec:clim}).
+They differ in the carbon cycle (DFAIR, Section~\ref{sec:dfair}, or the SCM, Section~\ref{sec:scm}) and in whether the
+permafrost module (Section~\ref{sec:pf}) is included. Section~\ref{sec:systems} assembles the complete system for each
+configuration. Time $t$ is in years; the model is integrated from $t_0 = 2020$ with fourth-order Runge--Kutta,
+$\Delta t = 0.05$~yr. Carbon is in GtC (= PgC) unless stated. All feedback processes are active in the four
+configurations below.
+
+%=====================================================================
+\section{Economy and welfare (DICE 2023)}\label{sec:econ}
+
+Controls: emissions-control rate $\mu(t)$ and savings rate $s(t)$ are prescribed as the DICE 2023 cost--benefit
+optimal paths (fixed, not re-optimised). Exogenous drivers (Section~\ref{sec:exo}) are computed on the DICE 5-year grid and
+linearly interpolated to annual values.
+\begin{align}
+T(t) &= T_{b1}(t) + T_{b2}(t) \label{eq:T}\\
+Y^{g} &= A(t)\,\left(\tfrac{L(t)}{1000}\right)^{1-\gamma} K^{\gamma} \label{eq:Yg}\\
+\Omega &= a_2\, T^{a_3} \label{eq:dam}\\
+\Lambda &= \frac{Y^{g}\,\sigma(t)\, r_{e}(t)\, p_{b}(t)}{1000\,\theta_2}\,\mu^{\theta_2} \label{eq:abate}\\
+Y &= Y^{g}(1-\Omega) - \Lambda \label{eq:Y}\\
+I &= s\,Y, \qquad C = Y - I, \qquad c = 1000\,C/L \label{eq:C}\\
+E_{\mathrm{CO_2}} &= \big(\sigma(t)\,Y^{g} + E_{\mathrm{land}}(t)\big)(1-\mu) \quad [\mathrm{GtCO_2/yr}] \label{eq:E}\\
+\ddt{K} &= I - \delta_K K \label{eq:K}\\
+u(c) &= \frac{c^{1-\eta}-1}{1-\eta} - 1 \label{eq:u}\\
+V_c(t) &= \sigma_c^2 \min(t-t_0,\,235) \label{eq:Vc}\\
+\beta(t) &= (1+\rho_r)^{-(t-t_0)}\,\big(1-\tfrac12 V_c(t)\,\eta^2\big)^{-(t-t_0)} \label{eq:STP}\\
+\ddt{W} &= \kappa\, u(c)\, L\, \beta(t) \label{eq:W}
+\end{align}
+with $\rho_r = e^{\rho + \beta_{\mathrm{clim}}\pi} - 1$ ($\rho = 0.001$, $\beta_{\mathrm{clim}} = 0.5$, $\pi = 0.05$).
+Two bookkeeping states are also integrated but do not feed back on the dynamics: cumulative industrial CO$_2$,
+$\dd C_{\mathrm{tot}}/\dd t = E_{\mathrm{CO_2}}/3.666$, and DICE's abatable non-CO$_2$ GHG forcing,
+$\dd F_{\mathrm{GHG}}/\dd t = F_{c1}\, E^{\mathrm{GHG}}_{\mathrm{base}}(t)(1-\mu) + \ln(F_{c2})\,F_{\mathrm{GHG}}$
+(the radiative forcing below uses DICE 2023's prescribed non-CO$_2$ path instead).
+
+\paragraph{Social cost of carbon.} For a pulse of 1~GtCO$_2$ released evenly through year $\tau$, with welfare integrated
+to 2200,
+\begin{equation}
+\mathrm{SCC}(\tau) = -1000\,\frac{W^{\mathrm{pulse}}(2200) - W^{\mathrm{base}}(2200)}
+{\tfrac12\sum_{j\in\{\tau,\tau+1\}} 1000\,\kappa\,\beta(j)\,c(j)^{-\eta}} \quad [\$\ \mathrm{per\ tCO_2}].
+\label{eq:scc}
+\end{equation}
+
+%=====================================================================
+\section{Climate and forcing (DICE 2023 two-box)}\label{sec:clim}
+\begin{align}
+F(t) &= F_{2\times}\,\log_2\!\frac{M_{\mathrm{AT}}(t)}{M_{\mathrm{eq}}} + F_{\mathrm{misc}}(t) + F_{\mathrm{GHG}}^{\mathrm{exo}}(t) \label{eq:F}\\
+\ddt{T_{b1}} &= \frac{\xi_1 F - T_{b1}}{d_1}, \qquad \ddt{T_{b2}} = \frac{\xi_2 F - T_{b2}}{d_2} \label{eq:Tbox}
+\end{align}
+$M_{\mathrm{AT}}$ is atmospheric carbon (GtC): $M_{\mathrm{eq}} + \sum_i R_i$ for DFAIR \eqref{eq:dfair_MAT}, $C_a$ for the SCM.
+$F_{\mathrm{GHG}}^{\mathrm{exo}}(t)$ is DICE 2023's optimal-run non-CO$_2$ GHG forcing path (input file).
+
+%=====================================================================
+\section{DFAIR carbon cycle (DICE 2023)}\label{sec:dfair}
+Four reservoirs $R_i$ (GtC above pre-industrial; $i$ = geological, deep ocean, biosphere, ocean mixed layer) receive
+fixed shares $a_i$ of emissions $E$ (GtC/yr) and decay with timescales $\tau_i$ scaled by a state-dependent $\alpha$:
+\begin{align}
+\ddt{R_i} &= a_i\,E - \frac{R_i}{\alpha\,\tau_i}, \qquad i = 0,\dots,3 \label{eq:dfair_R}\\
+\ddt{C_{\mathrm{cum}}} &= E \label{eq:dfair_cum}\\
+M_{\mathrm{AT}} &= M_{\mathrm{eq}} + \textstyle\sum_i R_i \label{eq:dfair_MAT}\\
+\textstyle\sum_i \alpha\, a_i\,\tau_i\big(1 - e^{-100/(\alpha \tau_i)}\big)
+&= r_0 + r_C\,\big(C_{\mathrm{cum}} - (M_{\mathrm{AT}} - M_{\mathrm{eq}})\big) + r_T\, T \label{eq:dfair_alpha}
+\end{align}
+Equation~\eqref{eq:dfair_alpha} defines $\alpha$ implicitly (solved by bisection each step); its right-hand side is the
+100-year integrated impulse response, rising with cumulative uptake and warming.
+
+%=====================================================================
+\section{SCM carbon cycle (Lenton 2000, version with ocean-surface warming, $K_M = 145$)}\label{sec:scm}
+
+States: atmospheric carbon $C_a$, vegetation $C_v$, soil $C_s$ (GtC), cumulative land-use loss $D$ (GtC), and for each
+ocean box $b \in \{l, h, i, d\}$ (warm surface, cold surface, intermediate, deep) the inventories of dissolved
+inorganic carbon $X^{D}_b$, alkalinity $X^{A}_b$ and nitrate $X^{N}_b$ (mol). Concentrations are
+$x_b = X_b / M_b$ (mol\,kg$^{-1}$), $M_b = \rho_w V_b$. Atmospheric CO$_2$: $p = \varphi\,C_a$ (ppm), $\varphi = 10^6 f_{gt}/k_a$;
+mole fraction $p_a = C_a f_{gt}/k_a$.
+
+\subsection{Land}
+\begin{align}
+P &= k_p\,(C_{v0} - k_D D)\; k_{MM}\,\frac{p - k_c}{K_M + p - k_c}\;\frac{(15+T)^2(25-T)}{5625},
+\quad k_{MM} = 1.478\,\frac{251/(120+251)}{251/(K_M+251)} \label{eq:photo}\\
+R_p &= k_r\,C_v\,k_A\,\exp\!\Big(\frac{-E_a}{R_g(288+T)}\Big) \label{eq:rp}\\
+\Theta &= k_t\,C_v \label{eq:turn}\\
+R_s &= k_{sr}\,C_s\,k_B\,\exp\!\Big(\ln(2.7)\,\frac{-308.56}{288 + T - 227.13}\Big) \label{eq:rs}
+\end{align}
+
+\subsection{Ocean}
+Surface temperatures $T_l = T_{l0} + T$, $T_h = T_{h0} + T$ (K). Carbonate chemistry (salinity $S = 34.7$): $K_0(T)$
+from Weiss (1974), $K_1(T), K_2(T)$ and $K_B(T)$ as coded, total boron $B_T = 0.000416\,S/35$. Surface
+$p\mathrm{CO_2}$ of box $b$:
+\begin{align}
+&\text{solve for } [H^+]:\quad
+D_b\,\frac{K_1 H + 2K_1K_2}{H^2 + K_1 H + K_1K_2} + \frac{B_T K_B}{K_B + H} = A_b, \label{eq:carb}\\
+&p\mathrm{CO}_{2,b} = \frac{D_b\,H^2}{(H^2 + K_1 H + K_1 K_2)\,K_0(T_b)}, \label{eq:pco2}
+\end{align}
+with $D_b = x^{D}_b$, $A_b = x^{A}_b$. Air--sea flux into box $b \in \{l,h\}$ (mol/yr) and in GtC/yr:
+\begin{equation}
+\Phi_b = k_s\, \mathcal{A}_b\, \rho_w\, K_0(T_b)\,\big(p_a - p\mathrm{CO}_{2,b}\big), \qquad
+\Phi = 12\times10^{-15}\,(\Phi_l + \Phi_h). \label{eq:asflux}
+\end{equation}
+Circulation: for each flow $(s\!\to\!d)$ with volume transport $q_{sd}$ (m$^3$/s) the mass flux of tracer $x$ is
+$\Gamma_{sd}(x) = q_{sd}\, s_y\, \rho_w\, x_s$ (mol/yr), leaving $s$ and entering $d$:
+\[
+q_{il} = k_T + k_{wi},\ q_{li} = k_{wi},\ q_{lh} = k_T,\ q_{ih} = k_U,\ q_{hd} = k_T + k_U,\ q_{di} = k_T + k_U + k_{id},\ q_{id} = k_{id}.
+\]
+Biology: nitrate supplied to the surface,
+$N_l = \Gamma_{il}(x^N)$, $N_h = \Gamma_{lh}(x^N) + \Gamma_{ih}(x^N)$; export $n_l = N_l$, $n_h = \alpha_N N_h$;
+for $b\in\{l,h\}$, organic carbon $c^{o}_b = r_{CN}\,n_b$ and carbonate $c^{c}_b = r_{rain}\,c^{o}_b$. Remineralisation puts
+a fraction $f_i$ of organic matter in the intermediate box and the rest, with all carbonate, in the deep box:
+\begin{align}
+\mathcal{B}^{D}_b &= -(c^o_b + c^c_b), & \mathcal{B}^{A}_b &= -2c^c_b + n_b, & \mathcal{B}^{N}_b &= -n_b, \quad b \in\{l,h\}\nonumber\\
+\mathcal{B}^{D}_i &= f_i \textstyle\sum_b c^o_b, & \mathcal{B}^{A}_i &= -f_i \textstyle\sum_b n_b, & \mathcal{B}^{N}_i &= f_i \textstyle\sum_b n_b \nonumber\\
+\mathcal{B}^{D}_d &= \textstyle\sum_b \big[(1-f_i)c^o_b + c^c_b\big], & \mathcal{B}^{A}_d &= \textstyle\sum_b\big[2c^c_b - (1-f_i)n_b\big], &
+\mathcal{B}^{N}_d &= (1-f_i)\textstyle\sum_b n_b \label{eq:bio}
+\end{align}
+Box inventories:
+\begin{align}
+\ddt{X^{D}_b} &= \textstyle\sum_{s}\Gamma_{sb}(x^D) - \sum_{d}\Gamma_{bd}(x^D) + \mathcal{B}^{D}_b + \Phi_b\,\mathbf{1}_{b\in\{l,h\}} \label{eq:dic}\\
+\ddt{X^{A}_b} &= \textstyle\sum_{s}\Gamma_{sb}(x^A) - \sum_{d}\Gamma_{bd}(x^A) + \mathcal{B}^{A}_b \label{eq:alk}\\
+\ddt{X^{N}_b} &= \textstyle\sum_{s}\Gamma_{sb}(x^N) - \sum_{d}\Gamma_{bd}(x^N) + \mathcal{B}^{N}_b \label{eq:no3}
+\end{align}
+
+%=====================================================================
+\section{Permafrost (Hector v2.3pf, Woodard et al.\ 2021; abrupt thaw after Armstrong McKay et al.\ 2022)}\label{sec:pf}
+States: frozen carbon $C_p$, thawed carbon $C_{th}$, cumulative abrupt thaw $A$, cumulative gradual thaw $G$, cumulative
+release $R$ (GtC). Permafrost temperature is amplified, $w_f T$.
+\begin{align}
+f(T) &= 1 - \Psi\!\left(\frac{\ln(w_f T) - \mu_p}{\sigma_p}\right), \qquad
+f'(T) = -\frac{\psi\big((\ln(w_fT)-\mu_p)/\sigma_p\big)}{\sigma_p\,T} \label{eq:frozen}\\
+g_{\mathrm{raw}} &= -f'(T)\,\dot T\,C_p, \qquad g_{\min} = -C_{th}/\tau_{rf}, \qquad
+g = \tfrac12\Big(g_{\mathrm{raw}} + g_{\min} + \sqrt{(g_{\mathrm{raw}} - g_{\min})^2 + \epsilon}\Big) \label{eq:grad}\\
+w(T) &= \tfrac12\Big(1 + \tanh\frac{T - T_{ab}}{W_{ab}}\Big), \qquad
+a = \frac{1}{\tau_{ab}}\,\mathrm{smax}_0\!\Big(\phi_{ab}\, w(T)\, \mathrm{smax}_0(G) - A\Big) \label{eq:abrupt}\\
+\bar T_{200}(t) &= \max_{t' \le t}\ \frac{1}{200}\int_{t'-200}^{t'} w_f\,T(\tau)\,\dd\tau \label{eq:T200}\\
+J &= (1-f_s)\,C_{th}\, k_{pf}\, m\, Q_{10}^{\bar T_{200}/10} \label{eq:J}\\
+\ddt{C_p} &= -(g + a), \quad \ddt{C_{th}} = g + a - J, \quad \ddt{A} = a, \quad \ddt{G} = g, \quad \ddt{R} = J \label{eq:pfodes}
+\end{align}
+where $\dot T = \dd T_{b1}/\dd t + \dd T_{b2}/\dd t$ from \eqref{eq:Tbox}, $\mathrm{smax}_0(x) = \tfrac12(x + \sqrt{x^2+\epsilon})$,
+$\epsilon = 10^{-6}$ in $\mathrm{smax}_0$ and $10^{-9}$ in \eqref{eq:grad}, $\Psi,\psi$ the standard normal
+CDF and PDF, and $T(\tau) = T_{\mathrm{hist}}(\tau)$ before 2020 in \eqref{eq:T200}. Gradual-only runs set $a \equiv 0$.
+
+%=====================================================================
+\section{The four systems}\label{sec:systems}
+
+In all four, the economy, welfare and climate equations \eqref{eq:T}--\eqref{eq:W} and \eqref{eq:F}--\eqref{eq:Tbox} hold, with
+states $T_{b1}, T_{b2}, K, W$ (plus the bookkeeping states $C_{\mathrm{tot}}, F_{\mathrm{GHG}}$). They differ in the carbon
+states, the definition of $M_{\mathrm{AT}}$ in \eqref{eq:F}, and how emissions and permafrost release enter.
+
+\subsection{DICE 2023 (DFAIR, no permafrost)}
+State: $(T_{b1}, T_{b2}, K, W, R_0, R_1, R_2, R_3, C_{\mathrm{cum}})$.
+\begin{align*}
+&\text{Economy, welfare, climate: } \eqref{eq:T}\text{--}\eqref{eq:W},\ \eqref{eq:F}\text{--}\eqref{eq:Tbox}, \quad M_{\mathrm{AT}} = M_{\mathrm{eq}} + \textstyle\sum_i R_i\\
+&E = E_{\mathrm{CO_2}}/3.667 \quad [\mathrm{GtC/yr}]\\
+&\ddt{R_i} = a_i E - \frac{R_i}{\alpha\tau_i}, \quad \ddt{C_{\mathrm{cum}}} = E, \quad \alpha \text{ from } \eqref{eq:dfair_alpha}
+\end{align*}
+
+\subsection{DICE 2023 + permafrost (DFAIR + permafrost)}
+State: the DICE 2023 state plus $(C_p, C_{th}, A, G, R)$. Permafrost release is added to the emissions that enter the DFAIR
+reservoirs (and so to $C_{\mathrm{cum}}$ in \eqref{eq:dfair_alpha}):
+\begin{align*}
+&E = E_{\mathrm{CO_2}}/3.667 + J\\
+&\ddt{R_i} = a_i E - \frac{R_i}{\alpha\tau_i}, \quad \ddt{C_{\mathrm{cum}}} = E, \quad \alpha \text{ from } \eqref{eq:dfair_alpha}\\
+&\text{Permafrost: } \eqref{eq:frozen}\text{--}\eqref{eq:pfodes} \text{ driven by } T,\ \dot T,\ \bar T_{200}
+\end{align*}
+
+\subsection{DICE-C (SCM, no permafrost)}
+State: $(T_{b1}, T_{b2}, K, W, C_a, C_v, C_s, D, X^{D}_{l,h,i,d}, X^{A}_{l,h,i,d}, X^{N}_{l,h,i,d})$, 20 states.
+Emissions are split into fossil and land use (GtC/yr), $e_{ff} = 0.2727\,\sigma Y^g (1-\mu)$, $e_{luc} = 0.2727\,E_{\mathrm{land}}(1-\mu)$:
+\begin{align*}
+&\text{Economy, welfare, climate: } \eqref{eq:T}\text{--}\eqref{eq:W},\ \eqref{eq:F}\text{--}\eqref{eq:Tbox}, \quad M_{\mathrm{AT}} = C_a\\
+&\ddt{C_a} = -P + R_p + R_s - \Phi + e_{ff} + e_{luc}\\
+&\ddt{C_v} = P - R_p - \Theta - e_{luc}, \qquad \ddt{C_s} = \Theta - R_s, \qquad \ddt{D} = e_{luc}\\
+&\text{Land fluxes } \eqref{eq:photo}\text{--}\eqref{eq:rs};\ \text{ocean } \eqref{eq:carb}\text{--}\eqref{eq:no3}
+\end{align*}
+
+\subsection{DICE-CP (SCM + permafrost)}
+State: the DICE-C state plus $(C_p, C_{th}, A, G, R)$. Permafrost release goes directly to the atmosphere:
+\begin{align*}
+&\ddt{C_a} = -P + R_p + R_s - \Phi + e_{ff} + e_{luc} + J\\
+&\text{All other equations as in DICE-C; permafrost } \eqref{eq:frozen}\text{--}\eqref{eq:pfodes}.
+\end{align*}
+
+%=====================================================================
+\section{Initial conditions (2020)}
+\begin{itemize}
+\item Economy and climate (DICE 2023 calibrated values): $T_{b1} = 0.1477$, $T_{b2} = 1.099454$ ($T = 1.247$~$^\circ$C),
+$K = 295$, $W = 0$, $C_{\mathrm{tot}} = 633.5$, $F_{\mathrm{GHG}} = 0.518$.
+\item DFAIR (DICE 2023): $R = (150.093,\,102.698,\,39.534,\,6.1865)$~GtC, $C_{\mathrm{cum}} = 633.5$~GtC.
+\item SCM: integrated from its pre-industrial steady state ($p = 280$~ppm) in 1800 to 2020 under historical emissions
+(Lenton 2000 Table~3 to 1990, Global Carbon Budget 1990--2019) and the warming reconstruction
+$T_{\mathrm{hist}}(y) = 1.25\,\big(e^{0.02(y-1850)}-1\big)/\big(e^{3.4}-1\big)$ for $y\ge1850$ (0 before).
+\item Permafrost: integrated from $C_p = 865$~GtC, nothing thawed, in 1800 to 2020 under $T_{\mathrm{hist}}$; pre-2020 release
+is part of the observed carbon budget and is not added to the atmosphere.
+\end{itemize}
+
+%=====================================================================
+\section{Exogenous drivers (DICE 2023, period $k = 1,2,\dots$; year $2020 + 5(k-1)$)}\label{sec:exo}
+\begin{align*}
+L_{k+1} &= L_k\,(L_\infty/L_k)^{0.145}, & L_1 &= 7752.9,\ L_\infty = 10825\\
+A_{k+1} &= A_k/(1 - g_{A,k}), & g_{A,k} &= 0.066\,e^{-0.0015\cdot5(k-1)},\ A_1 = 5.84\\
+\sigma_{k+1} &= \sigma_k\,e^{5 g_{\sigma,k}}, & g_{\sigma,k} &= \min(-0.015\cdot0.96^{k-1},\,-0.005),\ \sigma_1 = \tfrac{37.56}{135.7(1-0.05)}\\
+E_{\mathrm{land},k} &= 5.9\,(0.9)^{k-1} & F_{\mathrm{misc}} &: -0.054 \to 0.265 \text{ linearly over 16 periods, then constant}\\
+p_b(t) &= 515\,e^{-0.01(t-2050)}\ (t \le 2050),\ 515\,e^{-0.001(t-2050)}\ (t > 2050) &
+r_e(t) &= 1.4 + (1.21-1.4)\tfrac{t-2020}{80}\ (t\le2100),\ 1.21 \text{ after}
+\end{align*}
+
+%=====================================================================
+\section{Parameters}
+\begin{longtable}{lll}
+\toprule
+Symbol & Value & Meaning\\
+\midrule
+\multicolumn{3}{l}{\emph{Economy and welfare (DICE 2023)}}\\
+$\gamma,\ \delta_K$ & 0.3,\ 0.0819 & capital share, depreciation\\
+$a_2,\ a_3$ & 0.003467,\ 2 & damage coefficient, exponent\\
+$\theta_2$ & 2.6 & abatement-cost exponent\\
+$\eta,\ \kappa,\ \sigma_c$ & 0.95,\ 0.00891061,\ 0.01 & elasticity, welfare scale, consumption s.d.\\
+$\rho,\ \beta_{\mathrm{clim}},\ \pi$ & 0.001,\ 0.5,\ 0.05 & time preference, climate-risk weight, premium\\
+$F_{c1},\ F_{c2}$ & 0.00955,\ 0.861 & non-CO$_2$ GHG forcing bookkeeping\\
+\multicolumn{3}{l}{\emph{Climate}}\\
+$\xi_1,\ \xi_2$ & 0.324,\ 0.44 & box equilibrium sensitivities ($^\circ$C per W\,m$^{-2}$)\\
+$d_1,\ d_2$ & 236,\ 4.07~yr & box timescales\\
+$F_{2\times},\ M_{\mathrm{eq}}$ & 3.93~W\,m$^{-2}$,\ 588~GtC & forcing per doubling, pre-industrial carbon\\
+\multicolumn{3}{l}{\emph{DFAIR}}\\
+$a_i$ & 0.2173, 0.224, 0.2824, 0.2763 & emission shares\\
+$\tau_i$ & $10^6$, 394.4, 36.53, 4.304~yr & timescales\\
+$r_0,\ r_C,\ r_T$ & 32.4,\ 0.019,\ 4.165 & iIRF$_{100}$ terms\\
+\multicolumn{3}{l}{\emph{SCM land}}\\
+$k_p,\ k_c,\ K_M$ & 0.184,\ 29~ppm,\ 145~ppm & photosynthesis rate, compensation point, half-saturation\\
+$k_r,\ k_A,\ E_a,\ R_g$ & 0.092,\ $8.7039\times10^9$,\ 54830~J/mol,\ 8.314 & plant respiration\\
+$k_t$ & 0.092 & litter turnover\\
+$k_{sr},\ k_B$ & 0.0337,\ 157.072 & soil respiration\\
+$C_{v0},\ k_D$ & 550~GtC,\ 0.27 & vegetation capacity, land-use reduction\\
+\multicolumn{3}{l}{\emph{SCM ocean}}\\
+$V_l, V_h, V_i, V_d$ & $3.06\times10^{16}$, $5.4\times10^{15}$, $3.6\times10^{17}$, $9.7\times10^{17}$~m$^3$ & box volumes\\
+$\rho_w,\ \mathcal{A}_{l},\ \mathcal{A}_{h}$ & 1027~kg\,m$^{-3}$,\ $0.85\,a_O$,\ $0.15\,a_O$ ($a_O = 3.6\times10^{14}$~m$^2$) & density, surface areas\\
+$k_T, k_U, k_{wi}, k_{id}$ & $6.5\times10^7$, $4.87\times10^7$, $1.25\times10^7$, $2\times10^8$~m$^3$\,s$^{-1}$ & circulation\\
+$k_s$ & 1752 & gas-exchange coefficient\\
+$T_{l0},\ T_{h0}$ & 295.15,\ 275.15~K & pre-industrial surface temperatures\\
+$k_a,\ f_{gt}$ & $1.773\times10^{20}$,\ $8.3259\times10^{13}$ & moles of air; mol C per GtC\\
+$s_y$ & $3.15576\times10^7$~s/yr & seconds per year\\
+$\alpha_N,\ r_{CN},\ r_{rain},\ f_i$ & 0.01,\ 7,\ 0.25,\ 0.3 & high-latitude export efficiency, C:N, rain ratio, intermediate remineralisation\\
+\multicolumn{3}{l}{\emph{Permafrost}}\\
+$w_f,\ \mu_p,\ \sigma_p$ & 2,\ 1.67,\ 0.986 & amplification, frozen-fraction lognormal\\
+$k_{pf},\ Q_{10},\ f_s,\ m$ & 0.02,\ 2,\ 0.74,\ 1 & decomposition rate, temperature sensitivity, static fraction, strength\\
+$\tau_{rf}$ & 2~yr & refreeze limit timescale\\
+$T_{ab},\ W_{ab},\ \tau_{ab},\ \phi_{ab}$ & 1.5~$^\circ$C,\ 0.5~$^\circ$C,\ 200~yr,\ 0.5 & abrupt-thaw onset, width, timescale, fraction\\
+\bottomrule
+\end{longtable}
+
+\end{document}

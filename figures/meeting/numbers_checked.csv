@@ -1,0 +1,52 @@
+figure,quantity,value,source
+1,SCC2020 DICE 2023,44.963,configurations.csv
+1,SCC2020 DICE 2023 + permafrost,48.923,configurations.csv
+1,SCC2020 DICE-C (SCM),45.592,configurations.csv
+1,SCC2020 DICE-CP (SCM + permafrost),49.882,configurations.csv
+2a,Shapley ocean,13.797,shapley_values.csv
+2a,Shapley oceanT,2.1606,shapley_values.csv
+2a,Shapley fert,-14.235,shapley_values.csv
+2a,Shapley photoT,-11.984,shapley_values.csv
+2a,Shapley vegT,6.2283,shapley_values.csv
+2a,Shapley soilT,7.8411,shapley_values.csv
+2a,Shapley perma,3.3119,shapley_values.csv
+2a,net (all_on - all_off),7.119,shapley_values.csv
+2b,sum of positive Shapley,33.339,shapley_values.csv
+2b,sum of negative Shapley,-26.22,shapley_values.csv
+2b,net (pos + neg),7.119,shapley_values.csv
+3a,CMIP6 min beta_ocean,0.7,arora2020_cmip6_4xco2.csv
+3a,CMIP6 max beta_ocean,0.92,arora2020_cmip6_4xco2.csv
+3a,"SCM beta_ocean (position only, not labelled)",0.86322,c4mip_feedbacks.csv
+3a,"DFAIR beta_ocean (position only, not labelled)",1.1419,c4mip_feedbacks.csv
+3b,CMIP6 min gamma_ocean,-23.75,arora2020_cmip6_4xco2.csv
+3b,CMIP6 max gamma_ocean,-9.38,arora2020_cmip6_4xco2.csv
+3b,"SCM gamma_ocean (position only, not labelled)",-20.991,c4mip_feedbacks.csv
+3b,"DFAIR gamma_ocean (position only, not labelled)",-52.074,c4mip_feedbacks.csv
+3c,CMIP6 min beta_land,0.37,arora2020_cmip6_4xco2.csv
+3c,CMIP6 max beta_land,1.81,arora2020_cmip6_4xco2.csv
+3c,"SCM beta_land (position only, not labelled)",0.812,c4mip_feedbacks.csv
+3c,"DFAIR beta_land (position only, not labelled)",0.69606,c4mip_feedbacks.csv
+3d,CMIP6 min gamma_land,-163.1,arora2020_cmip6_4xco2.csv
+3d,CMIP6 max gamma_land,15.95,arora2020_cmip6_4xco2.csv
+3d,"SCM gamma_land (position only, not labelled)",-32.564,c4mip_feedbacks.csv
+3d,"DFAIR gamma_land (position only, not labelled)",-44.443,c4mip_feedbacks.csv
+4,DFAIR Gradual thaw only GtC/degC (position only),35.905,configurations.csv: DICE 2023 + permafrost (gradual only)
+4,DFAIR Gradual + abrupt thaw GtC/degC (position only),38.322,configurations.csv: DICE 2023 + permafrost
+4,SCM Gradual thaw only GtC/degC (position only),36.28,"configurations.csv: DICE-CP (SCM + permafrost, gradual only)"
+4,SCM Gradual + abrupt thaw GtC/degC (position only),38.749,configurations.csv: DICE-CP (SCM + permafrost)
+5,"2020 warming (degC, position only)",1.2472,"permafrost_damage_timing.csv TATM_SCM + permafrost, 2020"
+5,"peak warming DICE-CP (degC, position only)",2.7678,configurations.csv peak_T DICE-CP
+5,warming at maximum photosynthesis (degC),11.667,formula: d/dT = 0
+5,multiplier at maximum (position only),1.6856,formula
+6a,multiplier at 2020 (position only),1.1038,formula
+6a,"multiplier at Peak warming, DICE 2023 path (position only)",1.2436,formula
+6b,multiplier at 2020 (position only),1.1064,formula
+6b,"multiplier at Peak warming, DICE 2023 path (position only)",1.2448,formula
+6c,"2020 CO2 (ppm, position only)",418.6,meeting/dicecp_path.csv (DICE-CP run)
+6c,"peak CO2 (ppm, position only)",602.33,"meeting/dicecp_path.csv, year 2107"
+6c,multiplier at 2020 / peak CO2 (position only),1.1498,formula
+6c,saturation limit,1.5777,"formula, CO2 -> infinity"
+6d,uptake capacity at 2020 CO2 (position only),0.60342,meeting/curve_ocean_buffer.csv
+6d,uptake capacity at peak CO2 (position only),0.37521,meeting/curve_ocean_buffer.csv
+6e,"surface carbon change at 2020 warming (GtC, position only)",-4.1767,meeting/curve_ocean_warming.csv
+6e,"surface carbon change at peak warming (GtC, position only)",-9.2704,meeting/curve_ocean_warming.csv

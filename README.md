@@ -68,6 +68,21 @@ process at its pre-industrial response, over the spin-up as well.
   Large opposing contributions nearly cancel. The same pattern holds for an emission in 2080 (fig. 9).
 - **Interactions** (fig. 10): only the ocean-buffer interactions keep the same sign across all settings of the other
   processes. A saturating ocean amplifies the effect of every land process on the SCC, sinks and sources alike.
+- **Discounting** (figs. 11-14; same physics and controls throughout, only the welfare weights change). In DICE 2023
+  the rate of time preference is exp(rho + beta_clim * pi) - 1 with rho = 0.1% and a climate-risk premium
+  beta_clim * pi = 2.5%, so the premium, not rho, sets the rate. Permafrost adds $4.3 to the SCC (SCM) at the
+  DICE 2023 default, $4.7 with rho = 0, and $80 with beta_clim = 0. With the EPA 2023 rho-eta pairs (Table 2.4.2;
+  no climate-risk premium) it adds $88 / $67 / $50 for the 1.5 / 2.0 / 2.5% pairs. On DICE's deterministic
+  growth path those pairs imply near-term (2020-2030) consumption discount rates of 2.1 / 2.7 / 3.3%, not the
+  1.5 / 2.0 / 2.5% EPA calibrated them to under stochastic growth. The DICE 2023 default implies 4.5%. Across a
+  premium x eta grid the permafrost increment ranges from $4 to $121; it depends mostly on the premium (fig. 12).
+- **Timing and the 2200 horizon.** The undiscounted permafrost increment in marginal damages is at its maximum in
+  2200 and still rising by 2.1%/yr (SCM; 2.4%/yr DFAIR). At the DICE 2023 default, 43% of the permafrost SCC
+  increment (to 2200) accrues by 2100 and half by 2110; the discounted increment is falling slowly at 2200
+  (-0.4%/yr). With beta_clim = 0 or the EPA pairs, only 8-9% accrues by 2100, half not until about 2170, and the
+  discounted increment is still growing at 2200 (2-3%/yr). So under low discount rates the permafrost SCC to 2200
+  is a lower bound, and the horizon, not the physics before 2100, dominates it. See
+  `data/outputs/discounting_settings.csv` for each setting.
 
 ## Folder contents
 
@@ -77,7 +92,7 @@ process at its pre-industrial response, over the spin-up as well.
 | `experiments/` | scripts that produce every file in `data/outputs/`; `run_all.sh` runs them all and draws the figures |
 | `data/inputs/` | DICE 2023 optimal controls and non-CO2 forcing, SCM pre-industrial steady state, Global Carbon Budget historical emissions, RCMIP v5.1.0 SSP data (world totals of the variables used), CMIP6 C4MIP values from Arora et al. (2020) Table A1 |
 | `data/outputs/` | model results used by the figures (CSV) |
-| `figures/` | `make_figures.R` and the ten figures |
+| `figures/` | `make_figures.R` and the figures |
 
 | Output | Script | Figures |
 |---|---|---|
@@ -87,6 +102,12 @@ process at its pre-industrial response, over the spin-up as well.
 | `zero_emissions_commitment.csv` | `run_zec.py` | 7 |
 | `shapley_runs.csv`, `shapley_values.csv` | `run_shapley.py` (128 runs) | 8, 9 |
 | `shapley_interactions.csv` | `shapley_interactions.py` | 10 |
+| `discounting_settings.csv`, `discounting_grid.csv`, `permafrost_damage_timing.csv` | `run_discounting.py` | 11-14 |
+| `standard_settings_scc.csv`, `horizon_check.csv`, `gradual_only_comparison.csv` | `run_standard_settings.py` | 19 |
+| `pulse_response_joos*.csv`, `pulse_control_check.csv` | `run_pulse_joos.py` | 15, 16 |
+| `permafrost_magnitude.csv` | `run_permafrost_magnitude.py` | table only |
+| `shapley_by_discounting.csv`, `shapley_timing_*.csv` | `run_shapley_discounting.py` | 17, 18 |
+| `reoptimization_outcomes.csv`, `reoptimization_miu_paths.csv` | `analyze_reoptimization.py` (after the VM solves) | — |
 
 ## Running
 
@@ -94,7 +115,7 @@ Python 3 with numpy, scipy and pandas; R with readr, dplyr, tidyr and ggplot2.
 
 ```bash
 cd experiments
-./run_all.sh            # about 10 minutes on 8 cores; regenerates data/outputs and figures
+./run_all.sh            # about 20 minutes on 8 cores; regenerates data/outputs and figures
 ```
 
 A single run:
@@ -105,7 +126,8 @@ cfg = dict(carbon="scm", perma=dict(m=1.0, abrupt="smooth"), a2=dice2023.A2_STD,
 d = model.run(cfg)                 # annual output 2020-2200: TATM, CO2ppm, release, Uacc, ...
 print(d["TATM"].max(), model.scc(cfg, 2020))     # 2.768 degC, 49.88 $/tCO2
 ```
-Switch processes with e.g. `cfg["fbx"] = dict(fert=0)`; scale permafrost respiration with `perma=dict(m=0.5, ...)`.
+Switch processes with e.g. `cfg["fbx"] = dict(fert=0)`; scale permafrost respiration with `perma=dict(m=0.5, ...)`;
+change discounting with `rartp` and `eta` (e.g. `rartp=math.exp(0.002) - 1, eta=1.24` for the EPA 2.0% pair).
 
 ## Comparison sources used in the figures
 
@@ -113,12 +135,16 @@ Arora et al. (2020) Biogeosciences 17, 4173 (Table A1); Canadell et al. (2021) A
 SPM Table SPM.1; Schädel et al. (2026) Commun. Earth Environ. 7, 306; Schuur et al. (2022) Annu. Rev. Environ.
 Resour. 47, 343 (Table 1); Schneider von Deimling et al. (2015) and SROCC as assessed in AR6 Box 5.1; Woodard et al.
 (2021) GMD 14, 4751 (Table 3); MacDougall (2021) Biogeosciences 18, 4937 (Table 2); RCMIP v5.1.0 (Nicholls et al.
-2020; Meinshausen et al. 2020).
+2020; Meinshausen et al. 2020); EPA (2023) Report on the Social Cost of Greenhouse Gases, Table 2.4.2 (Ramsey
+parameters, from Rennert et al. 2022b).
 
 ## Limits to keep in mind
 
-- One damage function and discounting convention (DICE 2023 standard); the analysis is a forward simulation under
-  the DICE 2023 optimal controls, not a re-optimisation.
+- One damage function (DICE 2023). Discounting is varied in figs. 11-14, but the controls stay at the DICE 2023
+  optimum under default discounting: SCCs are marginal values along a fixed path, not re-optimised policies.
+- DICE 2023's consumption-uncertainty term lowers the discount rate over time (by up to 0.5 * 0.01^2 * eta^2 * t per
+  year, capped at t = 235); it is kept in all utility-based settings. It is the likely reason the permafrost increment is not
+  monotonic in eta at low premia (fig. 12).
 - The SCM has fixed ocean circulation and biology; changes in stratification, overturning and the biological pump
   under warming are not represented.
 - After 2200 the DICE 2023 control path's sustained net carbon removal pushes CO2 below pre-industrial in the SCM,
