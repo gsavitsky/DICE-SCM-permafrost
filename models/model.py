@@ -2,7 +2,8 @@
 Coupled forward model: DICE 2023 economy, two-box climate and welfare with a choice of carbon cycle and permafrost.
 
   cfg = dict(carbon='dfair' | 'scm',          # DICE 2023 carbon cycle, or the process-based SCM
-             perma=None | dict(m=1.0, abrupt='smooth' | 'none'),
+             perma=None | dict(m=1.0, abrupt='smooth' | 'none', anchor2020=False),   # anchor2020: add only the
+                                                 # permafrost flux above its 2020 value (optional)
              a2=dice2023.A2_STD, rartp=dice2023.RARTP_STD,   # damage coefficient, rate of time preference
              eta=0.95,                           # elasticity of marginal utility (optional; DICE 2023 value)
              fbx={...}, KM=145.0,                # SCM feedback switches and fertilisation constant (optional)
@@ -24,6 +25,21 @@ import permafrost as PF
 import scm
 
 NE = 6                      # economy/climate states: Tb1, Tb2, K, cumulative industrial CO2, U_acc, F_GHG
+_LAG_DT = 0.05
+_F2020 = {}
+
+
+def perma_flux_2020(pm):
+    """Permafrost flux to the atmosphere (GtC/yr) at the 2020 state, as in the first step of run()
+    (thawed pool from PF.state_2020, 200-yr mean of the amplified historical warming)."""
+    key = (round(pm.get('m', 1.0), 6), pm.get('abrupt'))
+    if key in _F2020:
+        return _F2020[key]
+    lag = int(round(200 / _LAG_DT))
+    T200 = sum(PF.WF * PF.T_hist(1820 + j * _LAG_DT) for j in range(lag)) / lag
+    Th = PF.state_2020(pm)[1]
+    _F2020[key] = (1 - PF.F_STATIC) * Th * PF.RATE * pm.get('m', 1.0) * PF.Q10 ** (T200 / 10.0)
+    return _F2020[key]
 
 
 def init(cfg):
@@ -69,6 +85,8 @@ def rhs(S, y, T200, cfg, pulse_gtc=0.0):
     dTb1 = (D.Teq1_ * F - Tb1) / D.d1_; dTb2 = (D.Teq2_ * F - Tb2) / D.d2_
     if cfg.get('perma'):
         dperm, Fmelt = PF.flows(T, dTb1 + dTb2, S[pi], S[pi + 1], S[pi + 2], S[pi + 3], T200, cfg['perma'])
+        if cfg['perma'].get('anchor2020'):      # flux above its 2020 value only (release R stays gross)
+            Fmelt -= perma_flux_2020(cfg['perma'])
     else:
         dperm, Fmelt = np.zeros(5), 0.0
     if cfg['carbon'] == 'dfair':
