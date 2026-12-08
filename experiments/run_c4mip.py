@@ -14,7 +14,9 @@ import scm, dfair
 YEARS, TCR = 140, 1.8
 
 
-def scm_run(coupled, dt=0.1):
+def scm_run(coupled, dt=0.1, fs=1.0, ca_anchor=None):
+    """fs: CO2-fertilisation scale (scm.land), applied for the whole run, on the increment above ca_anchor
+    (PgC; default pre-industrial)."""
     Ph, _, _, _ = scm.land(scm.CA_PI, 1.0, 1.0, 0.0, 0.0)
     P = scm.P
     Cv = Ph / (P['kr'] * P['kA'] * math.exp(-P['Ea'] / (P['R'] * 288)) + P['kt'])
@@ -24,7 +26,7 @@ def scm_run(coupled, dt=0.1):
     def f(st, t):
         ppm = 280 * 1.01 ** t; Ca = ppm / scm.PPM
         T = TCR * math.log2(ppm / 280) if coupled else 0.0
-        Ph, Rp, Tu, Rs = scm.land(Ca, st[0], st[1], T, 0.0)
+        Ph, Rp, Tu, Rs = scm.land(Ca, st[0], st[1], T, 0.0, fs=fs, ca_anchor=ca_anchor)
         dX, _ = scm.ocean_rhs(Ca, st[2:], T)
         return np.concatenate([[Ph - Rp - Tu, Tu - Rs], dX])
     st = np.concatenate([[Cv, Cs], X])

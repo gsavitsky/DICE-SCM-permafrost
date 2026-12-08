@@ -6,6 +6,7 @@ Coupled forward model: DICE 2023 economy, two-box climate and welfare with a cho
              a2=dice2023.A2_STD, rartp=dice2023.RARTP_STD,   # damage coefficient, rate of time preference
              eta=0.95,                           # elasticity of marginal utility (optional; DICE 2023 value)
              fbx={...}, KM=145.0,                # SCM feedback switches and fertilisation constant (optional)
+             fert_scale=1.0,                     # SCM CO2-fertilisation scale s on the increment above 2020 CO2 (optional)
              E_fn=f(year), F_nonco2=f(year) or float,   # optional prescribed CO2 emissions and non-CO2 forcing
              ctrl=f(year) -> (MIU, S))           # optional control path (default: DICE 2023 optimal controls)
 
@@ -79,7 +80,9 @@ def rhs(S, y, T200, cfg, pulse_gtc=0.0):
         e_ff = sig * Yg * (1 - miu) * 0.2727; e_luc = eland * (1 - miu) * 0.2727
         if Efn:                                  # prescribed emissions: PgC/yr, or (fossil, land use) PgC/yr
             _e = np.atleast_1d(Efn(y)); e_ff, e_luc = float(_e[0]), (float(_e[1]) if len(_e) > 1 else 0.0)
-        Ph, Rp, Tu, Rs, dX, asg = scm.fluxes(Ca, Cv, Cs, Dc, X, T, cfg.get('fbx'), cfg.get('KM', scm.KM))
+        fs = cfg.get('fert_scale', 1.0)          # scales the fertilisation increment above this run's 2020 CO2
+        anchor = scm.state_2020(cfg.get('fbx'), cfg.get('KM', scm.KM))['Ca'] if fs != 1.0 else None
+        Ph, Rp, Tu, Rs, dX, asg = scm.fluxes(Ca, Cv, Cs, Dc, X, T, cfg.get('fbx'), cfg.get('KM', scm.KM), fs, anchor)
         dcarb = np.concatenate([[-Ph + Rp + Rs - asg + e_ff + e_luc + Fmelt + pulse_gtc,
                                  Ph - Rp - Tu - e_luc, Tu - Rs, e_luc], dX])
     deco = np.array([dTb1, dTb2, I - D.dK_ * K, ECo2 / 3.666, U * L * STP * D.scale1_,

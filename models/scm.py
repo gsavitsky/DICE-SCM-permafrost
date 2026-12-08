@@ -141,23 +141,34 @@ def ocean_rhs_linear(Ca, X, dT=0.0):
 
 
 # ---------------- land ----------------
-def land(Ca, Cv, Cs, T, Dcum, km=KM):
-    """Photosynthesis, plant respiration, litter turnover, soil respiration (PgC/yr); T = warming (degC)."""
+def land(Ca, Cv, Cs, T, Dcum, km=KM, fs=1.0, ca_anchor=None):
+    """Photosynthesis, plant respiration, litter turnover, soil respiration (PgC/yr); T = warming (degC).
+    fs scales the CO2-fertilisation increment above an anchor CO2 level (ca_anchor, PgC; default pre-industrial):
+    f1_eff = f1(anchor) + fs * (f1(CO2) - f1(anchor)), so fs = 1 is the standard model and fs = 0 freezes the CO2
+    response at the anchor level; the temperature factor is unaffected. The DICE runs anchor at each run's 2020 CO2
+    (model.rhs), so the fertilisation built up over the spin-up is kept and only the increment after 2020 is scaled."""
     ppm = Ca * PPM
     Cvs = P['Cv0'] - P['kD'] * Dcum
     kMM = 1.478 * (251.0 / (120 + 251.0)) / (251.0 / (km + 251.0))      # pre-industrial photosynthesis fixed
-    Photo = P['kp'] * Cvs * kMM * ((ppm - P['kc']) / (km + (ppm - P['kc']))) * ((15 + T) ** 2 * (25 - T) / 5625)
+    mm = (ppm - P['kc']) / (km + (ppm - P['kc']))
+    if fs != 1.0:
+        pa = (CA_PI if ca_anchor is None else ca_anchor) * PPM - P['kc']; mm0 = pa / (km + pa)
+        mm = mm0 + fs * (mm - mm0)
+    Photo = P['kp'] * Cvs * kMM * mm * ((15 + T) ** 2 * (25 - T) / 5625)
     PlantR = P['kr'] * Cv * P['kA'] * math.exp(-P['Ea'] / (P['R'] * (288 + T)))
     Turn = P['kt'] * Cv
     SoilR = P['ksr'] * Cs * P['kB'] * math.exp(math.log(2.7) * (-(308.56 / (288 + T - 227.13))))
     return Photo, PlantR, Turn, SoilR
 
 
-def fluxes(Ca, Cv, Cs, Dc, X, T, fbx=None, km=KM):
-    """Land fluxes and ocean tendency with feedback switches (see module docstring)."""
+def fluxes(Ca, Cv, Cs, Dc, X, T, fbx=None, km=KM, fs=1.0, ca_anchor=None):
+    """Land fluxes and ocean tendency with feedback switches (see module docstring); fs, ca_anchor = fertilisation
+    scale and its anchor CO2 (see land). With fbx['fert'] = 0 photosynthesis sees pre-industrial CO2 and fs has no
+    effect."""
     fbx = fbx or {}
     on = lambda k: fbx.get(k, 1)
-    Ph, _, _, _ = land(Ca if on('fert') else CA_PI, Cv, Cs, T if on('photoT') else 0.0, Dc, km)
+    Ph, _, _, _ = land(Ca if on('fert') else CA_PI, Cv, Cs, T if on('photoT') else 0.0, Dc, km,
+                       fs if on('fert') else 1.0, ca_anchor)           # no fertilisation -> nothing to scale
     _, Rp, Tu, _ = land(Ca, Cv, Cs, T if on('vegT') else 0.0, Dc, km)
     _, _, _, Rs = land(Ca, Cv, Cs, T if on('soilT') else 0.0, Dc, km)
     dTo = T if on('oceanT') else 0.0
@@ -192,7 +203,8 @@ _STATE_CACHE = {}
 
 def state_2020(fbx=None, km=KM):
     """SCM state in 2020: run from the pre-industrial steady state in 1800 under historical emissions and warming,
-    with the same feedback switches and K_M as the run that uses it."""
+    with the same feedback switches and K_M as the run that uses it. The fertilisation scale (cfg['fert_scale'])
+    is deliberately not an argument: the spin-up always uses the standard fertilisation (fs = 1)."""
     fbx = fbx or {}
     key = (tuple(sorted(fbx.items())), float(km))
     if key in _STATE_CACHE:
