@@ -16,7 +16,7 @@ dt = 0.05
 eluc = lambda y: D.exo(y)[3] * (1 - D.exo(y)[9]) * 0.2727
 rows = []
 for r, s in zip(TG.target_reduction_pct, TG.s):
-    cfg = dict(carbon='scm', perma=dict(m=1.0, abrupt='smooth'), a2=D.A2_STD, rartp=D.RARTP_STD, fert_scale=s)
+    cfg = dict(carbon='scm', perma=dict(m=1.0, abrupt='smooth', anchor2020=True), a2=D.A2_STD, rartp=D.RARTP_STD, fert_scale=s)
     b = M.run(cfg)
     L20 = scm.state_2020(None); Dc, CA20 = L20['Dcum'], L20['Ca']
     for k in range(len(b['TATM'])):

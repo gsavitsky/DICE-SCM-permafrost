@@ -1,9 +1,10 @@
 # CO2-fertilisation sensitivity figures, 16:9 slide (13.33 x 7.5 in, 300 dpi).
-# Reads data/outputs/fert_sweep*.csv, shapley_values.csv (S = 1), c4mip_feedbacks.csv, data/inputs/fert_literature.csv
+# Reads data/outputs/fert_sweep*.csv, c4mip_feedbacks.csv, data/inputs/fert_literature.csv
 # and arora2020_cmip6_4xco2.csv, and the CSVs in fert_sweep/ written by fert_sweep_photo.py, fert_sweep_photo_grid.py
 # and fert_sweep_spinup.py.
 # Run from this folder: Rscript make_fert_sweep_figures.R   -> PNGs in figures/fert_sweep/
-# All runs: DICE 2023 optimal controls (fixed, not re-optimized), DICE 2023 damages and discounting; S applied from 2020
+# All runs: DICE 2023 optimal controls (fixed, not re-optimized), DICE 2023 damages and discounting; S applied from 2020;
+# permafrost (DICE-CP, DICE 2023 + permafrost) anchored at 2020 (only the flux above its 2020 value enters the atmosphere)
 # (S scales the CO2-fertilisation increment above 2020 CO2). Figures L and M are what-if spin-ups, not model runs.
 suppressPackageStartupMessages({library(readr); library(dplyr); library(tidyr); library(ggplot2)})
 OUTD <- "../data/outputs"; FIG <- "fert_sweep"
@@ -26,13 +27,11 @@ rd <- function(f) read_csv(file.path(OUTD, f), show_col_types = FALSE)
 dollars <- function(x) MINUS(ifelse(x < 0, sprintf("-$%g", -x), sprintf("$%g", x)))
 
 # ---- B. DICE-CP Shapley contributions at S = 1, 0.63 and 0.30 ----
-if (file.exists(file.path(OUTD, "fert_sweep_shapley.csv"))) {
+if (file.exists(file.path(OUTD, "fert_sweep_shapley_full.csv"))) {
   nm <- c(ocean = "Ocean buffer saturation", oceanT = "Ocean warming", fert = "CO2 fertilisation",
           photoT = "Photosynthesis warming response", vegT = "Plant respiration", soilT = "Soil respiration",
           perma = "Permafrost", net = "Net: all feedbacks")
-  S1 <- rd("shapley_values.csv") %>% filter(metric == "SCC2020") %>% mutate(target_reduction_pct = 0)
-  SS <- rd("fert_sweep_shapley.csv") %>% filter(metric == "SCC2020")
-  Z <- bind_rows(S1, SS) %>% select(target_reduction_pct, process, shapley, all_on, all_off)
+  Z <- rd("fert_sweep_shapley_full.csv") %>% filter(target_reduction_pct %in% c(0, 37, 70)) %>% filter(metric == "SCC2020") %>% select(target_reduction_pct, process, shapley, all_on, all_off)
   Z <- bind_rows(Z %>% select(target_reduction_pct, process, shapley),
                  Z %>% distinct(target_reduction_pct, all_on, all_off) %>% transmute(target_reduction_pct, process = "net", shapley = all_on - all_off))
   ord <- Z %>% filter(target_reduction_pct == 0, process != "net") %>% arrange(shapley) %>% pull(process)
@@ -100,9 +99,9 @@ if (file.exists(file.path(FIG, "photo_grid.csv"))) {
 }
 
 # ---- E. Negative vs positive feedbacks at S = 1, 0.63 and 0.30 (as meeting m2b) ----
-if (file.exists(file.path(OUTD, "fert_sweep_shapley.csv"))) {
+if (file.exists(file.path(OUTD, "fert_sweep_shapley_full.csv"))) {
   lvE <- c("S = 1 (standard)", "S = 0.63", "S = 0.30")
-  E <- bind_rows(rd("shapley_values.csv") %>% mutate(target_reduction_pct = 0), rd("fert_sweep_shapley.csv")) %>%
+  E <- rd("fert_sweep_shapley_full.csv") %>% filter(target_reduction_pct %in% c(0, 37, 70)) %>%
     filter(metric == "SCC2020") %>% group_by(target_reduction_pct) %>%
     summarise(`Positive feedbacks` = sum(shapley[shapley > 0]), `Negative feedbacks` = sum(shapley[shapley < 0]),
               Net = first(all_on) - first(all_off), .groups = "drop") %>%
@@ -147,12 +146,12 @@ save(land_fig("gamma_land", "Land carbon-climate feedback strength (GtC/°C)",
               "Change in land carbon uptake per °C of warming (GtC per °C)", c(-170, 40)), "G_land_gamma.png")
 
 # ---- I. DICE-CP Shapley contributions across all six S values (small multiples, one panel per process) ----
-# S = 1 from shapley_values.csv; 10-70 % from fert_sweep_shapley_full.csv (run_fert_sweep_shapley_full.py).
+# All six S values from fert_sweep_shapley_full.csv (run_fert_sweep_shapley_full.py).
 if (file.exists(file.path(OUTD, "fert_sweep_shapley_full.csv"))) {
   nmI <- c(ocean = "Ocean buffer saturation", oceanT = "Ocean warming", fert = "CO2 fertilisation",
            photoT = "Photosynthesis warming", vegT = "Plant respiration", soilT = "Soil respiration",
            perma = "Permafrost", net = "Net: all feedbacks")
-  Z <- bind_rows(rd("shapley_values.csv") %>% mutate(target_reduction_pct = 0), rd("fert_sweep_shapley_full.csv")) %>%
+  Z <- rd("fert_sweep_shapley_full.csv") %>%
     filter(metric == "SCC2020")
   Z <- bind_rows(Z %>% select(target_reduction_pct, process, shapley),
                  Z %>% distinct(target_reduction_pct, all_on, all_off) %>% transmute(target_reduction_pct, process = "net", shapley = all_on - all_off))

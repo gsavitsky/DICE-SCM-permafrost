@@ -8,7 +8,8 @@ reduction is 1 - s; beta_land_anchor2020 gives land beta with the increment anch
 1. C4MIP 1%/yr experiment (run_c4mip.scm_run, s applied for the whole run from pre-industrial), s = 0, 0.05, ..., 1:
    land/ocean beta and gamma. Land-beta reduction relative to s = 1; s interpolated for reductions of
    0, 10, 25, 37, 50, 70 % and re-run to confirm.            -> data/outputs/fert_sweep_c4mip.csv, fert_sweep_targets.csv
-2. DICE-C and DICE-CP (perma m = 1, abrupt smooth) at each target s, s applied from 2020 only (the 1800-2020 spin-up
+2. DICE-C and DICE-CP (PERMA: m = 1, abrupt smooth, anchored at 2020 = only the permafrost flux above its 2020 value
+   enters the atmosphere) at each target s, s applied from 2020 only (the 1800-2020 spin-up
    and the 2020 state are unchanged); DICE 2023 damages, discounting and optimal controls; DICE 2023 (DFAIR)
    references.                                               -> data/outputs/fert_sweep.csv
 3. (--shapley) 128-run Shapley decomposition of DICE-CP at the 37 % and 70 % targets
@@ -23,6 +24,7 @@ import run_c4mip as C4
 import run_shapley as SH
 
 TARGETS = [0, 10, 25, 37, 50, 70]                  # % reduction in land beta
+PERMA = dict(m=1.0, abrupt='smooth', anchor2020=True)   # permafrost flux added relative to its 2020 value
 DPPM = 280 * 1.01 ** C4.YEARS - 280
 DT = C4.TCR * math.log2(1.01 ** C4.YEARS)
 
@@ -68,7 +70,7 @@ def shapley_job(a):
     s, c = a
     import model as M, dice2023 as D
     cfg = dict(carbon='scm', a2=D.A2_STD, rartp=D.RARTP_STD, fbx=dict(zip(SH.PROC[:6], c[:6])), fert_scale=s)
-    if c[6]: cfg['perma'] = dict(m=1.0, abrupt='smooth')
+    if c[6]: cfg['perma'] = dict(PERMA)
     b = M.run(cfg)
     out = dict(s=s, **dict(zip(SH.PROC, c)), peak_T=b['TATM'].max(), T2100=b['TATM'][80], T2200=b['TATM'][180])
     for y in SH.PULSES:
@@ -94,10 +96,10 @@ if __name__ == "__main__":
 
         # 2. configurations at each target s (from 2020 only)
         jobs = [('DICE 2023', dict(carbon='dfair')),
-                ('DICE 2023 + permafrost', dict(carbon='dfair', perma=dict(m=1.0, abrupt='smooth')))]
+                ('DICE 2023 + permafrost', dict(carbon='dfair', perma=dict(PERMA)))]
         for r, s in zip(TARGETS, s_t):
             jobs += [(f'DICE-C|{r}', dict(carbon='scm', fert_scale=s)),
-                     (f'DICE-CP|{r}', dict(carbon='scm', perma=dict(m=1.0, abrupt='smooth'), fert_scale=s))]
+                     (f'DICE-CP|{r}', dict(carbon='scm', perma=dict(PERMA), fert_scale=s))]
         R = pd.DataFrame(pool.map(config_job, jobs, chunksize=1))
         sp = R.configuration.str.split('|', expand=True)
         R['configuration'] = sp[0]

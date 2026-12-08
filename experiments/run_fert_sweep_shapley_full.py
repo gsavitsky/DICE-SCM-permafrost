@@ -1,8 +1,7 @@
 """
-128-run Shapley decomposition of DICE-CP at the remaining land-beta targets (10, 25, 50 %), s applied from 2020,
-same setup as run_fert_sweep.py --shapley. Combined with the existing 37 % and 70 % results
-(fert_sweep_shapley.csv, copied unchanged) -> data/outputs/fert_sweep_shapley_full.csv.
-s = 1 is data/outputs/shapley_values.csv. Run from experiments/: python3 run_fert_sweep_shapley_full.py
+128-run Shapley decomposition of DICE-CP at the remaining land-beta targets (0 = S 1, 10, 25, 50 %), s applied from
+2020, same setup as run_fert_sweep.py --shapley (incl. the 2020-anchored permafrost). Combined with the existing 37 %
+and 70 % results (fert_sweep_shapley.csv, copied unchanged) -> data/outputs/fert_sweep_shapley_full.csv. Run from experiments/: python3 run_fert_sweep_shapley_full.py
 """
 import itertools, os
 from multiprocessing import Pool
@@ -14,7 +13,7 @@ from run_fert_sweep import shapley_job
 if __name__ == "__main__":
     O = _paths.OUTPUTS
     TG = pd.read_csv(os.path.join(O, "fert_sweep_targets.csv"))
-    ss = {int(r): float(s) for r, s in zip(TG.target_reduction_pct, TG.s) if r in (10, 25, 50)}
+    ss = {int(r): float(s) for r, s in zip(TG.target_reduction_pct, TG.s) if r in (0, 10, 25, 50)}
     combos = list(itertools.product((0, 1), repeat=7))
     with Pool(8) as pool:
         runs = pd.DataFrame(pool.map(shapley_job, [(s, c) for s in ss.values() for c in combos], chunksize=1))
