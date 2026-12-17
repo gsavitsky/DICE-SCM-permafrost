@@ -22,7 +22,7 @@ import model as M, scm  # noqa: E402
 OUT = os.path.join(HERE, "meeting")
 
 # 1. DICE-CP CO2 path
-r = M.run(dict(carbon='scm', perma=dict(m=1.0, abrupt='smooth'), a2=M.D.A2_STD, rartp=M.D.RARTP_STD))
+r = M.run(dict(carbon='scm', perma=dict(m=1.0, abrupt='smooth', anchor2020=True), a2=M.D.A2_STD, rartp=M.D.RARTP_STD))
 yrs = np.arange(2020, 2020 + len(r['CO2ppm']))
 pd.DataFrame(dict(year=yrs, CO2ppm=r['CO2ppm'], TATM=r['TATM'])).to_csv(os.path.join(OUT, "dicecp_path.csv"), index=False)
 k = int(np.argmax(r['CO2ppm']))

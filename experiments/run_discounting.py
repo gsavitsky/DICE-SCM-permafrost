@@ -27,8 +27,8 @@ import numpy as np, pandas as pd
 import _paths
 
 PI = 0.05
-CONFIGS = {'SCM': dict(carbon='scm'), 'SCM + permafrost': dict(carbon='scm', perma=dict(m=1.0, abrupt='smooth')),
-           'DFAIR': dict(carbon='dfair'), 'DFAIR + permafrost': dict(carbon='dfair', perma=dict(m=1.0, abrupt='smooth'))}
+CONFIGS = {'SCM': dict(carbon='scm'), 'SCM + permafrost': dict(carbon='scm', perma=dict(m=1.0, abrupt='smooth', anchor2020=True)),
+           'DFAIR': dict(carbon='dfair'), 'DFAIR + permafrost': dict(carbon='dfair', perma=dict(m=1.0, abrupt='smooth', anchor2020=True))}
 NAMED = [('DICE 2023 default', 0.001, 0.5, 0.95), ('rho = 0', 0.0, 0.5, 0.95), ('beta_clim = 0', 0.001, 0.0, 0.95),
          ('rho = 0 and beta_clim = 0', 0.0, 0.0, 0.95),
          ('EPA 2023 rho-eta pair (1.5% target)', 0.0001, 0.0, 1.02),

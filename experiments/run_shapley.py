@@ -21,7 +21,7 @@ PULSES = (2020, 2080)
 def job(c):
     import model as M, dice2023 as D
     cfg = dict(carbon='scm', a2=D.A2_STD, rartp=D.RARTP_STD, fbx=dict(zip(PROC[:6], c[:6])))
-    if c[6]: cfg['perma'] = dict(m=1.0, abrupt='smooth')
+    if c[6]: cfg['perma'] = dict(m=1.0, abrupt='smooth', anchor2020=True)
     b = M.run(cfg)
     out = dict(zip(PROC, c), peak_T=b['TATM'].max(), T2100=b['TATM'][80], T2200=b['TATM'][180])
     for y in PULSES:

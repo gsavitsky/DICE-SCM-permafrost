@@ -85,7 +85,7 @@ p <- dot(bind_rows(lt("AR6 (Canadell et al. 2021, Box 5.1)", 18, 3.1, 41, "Publi
                    lt("This study, SCM: gradual only", pgc("DICE-CP (SCM + permafrost, gradual only)"), kind = "This study"),
                    lt("This study, SCM: gradual + abrupt", pgc("DICE-CP (SCM + permafrost)"), kind = "This study")),
          "PgC released per °C of global warming by 2100", "Permafrost sensitivity",
-         "AR6: assessed estimate, 5–95% range (CO2 only). Schädel et al. (2026): mean, 25th–75th percentile.\nThis study: Hector-strength permafrost, DICE 2023 optimal path.")
+         "AR6: assessed estimate, 5–95% range (CO2 only). Schädel et al. (2026): mean, 25th–75th percentile.\nThis study: Hector-strength permafrost, DICE 2023 optimal path; gross release (only release above the 2020 rate of 0.81 GtC/yr enters the atmosphere).")
 save(p, "fig05_permafrost_sensitivity.png")
 rel <- S %>% filter(perma, who != "RCMIP / MAGICC") %>% group_by(scen) %>% summarise(v = mean(release2100), lo = min(release2100), hi = max(release2100))
 p <- dot(bind_rows(lt("Schneider von Deimling et al. 2015: RCP2.6", 39, 20, 58, "Published estimate"),
@@ -99,7 +99,8 @@ p <- dot(bind_rows(lt("Schneider von Deimling et al. 2015: RCP2.6", 39, 20, 58, 
                    rel %>% transmute(lbl = paste("This study:", scen), v, lo, hi, kind = "This study"),
                    lt("This study: DICE optimal path", mean(CF$release_2100[CF$configuration %in% c("DICE 2023 + permafrost", "DICE-CP (SCM + permafrost)")]), kind = "This study")),
          "Cumulative carbon released by 2100 (PgC)", "Permafrost carbon released by 2100",
-         "Published: AR6 WG1 Box 5.1 (Schneider von Deimling ranges, point = midpoint); Schuur et al. (2022) Table 1, 2000–2099;\nWoodard et al. (2021) Table 3, Hector net permafrost CO2 by 2100 since pre-industrial.\nThis study: permafrost CO2 released 2020–2100, mean of DFAIR and SCM (whiskers span the two).")
+         "Published: AR6 WG1 Box 5.1 (Schneider von Deimling ranges, point = midpoint); Schuur et al. (2022) Table 1, 2000–2099;\nWoodard et al. (2021) Table 3, Hector net permafrost CO2 by 2100 since pre-industrial.\nThis study: gross permafrost CO2 released 2020–2100, mean of DFAIR and SCM (whiskers span the two); only release above the 2020 rate
+(0.81 GtC/yr) enters the atmosphere, so about 65 GtC less reaches it by 2100.")
 save(p, "fig06_permafrost_release_2100.png")
 Z <- rd("zero_emissions_commitment.csv")
 zrow <- function(col, yrs, med, lo, hi) bind_rows(
@@ -114,7 +115,8 @@ p <- ggplot(ZZ, aes(v, lbl, colour = kind, shape = kind)) +
   scale_shape_manual(values = c("Published estimate" = 15, "This study" = 16), name = NULL) +
   scale_x_continuous(limits = c(0, NA), expand = expansion(mult = c(0, 0.08))) +
   labs(x = "Extra warming from permafrost after emissions stop (°C)", y = NULL, title = "Permafrost contribution to the zero-emissions commitment",
-       caption = "MacDougall (2021), Table 2: median [5th–95th]; ZECMIP experiment from pre-industrial, which excludes thaw from earlier warming.\nHe adds 0.04 [0–0.06] °C at 50 yr for that historical \"thaw lag\"; this study starts in 2020 and includes it (1000 PgC total, emissions stop ~2049).") +
+       caption = "MacDougall (2021), Table 2: median [5th–95th]; ZECMIP experiment from pre-industrial, which excludes thaw from earlier warming.\nHe adds 0.04 [0–0.06] °C at 50 yr for that historical \"thaw lag\"; this study starts in 2020 and counts only release above
+the 2020 rate (0.81 GtC/yr), so it also excludes most of that lag (1000 PgC total, emissions stop ~2049).") +
   th + theme(axis.text.y = element_text(size = 13.5, colour = INK))
 save(p, "fig07_permafrost_zec.png")
 
@@ -267,7 +269,7 @@ p <- ggplot(GO, aes(dSCC_permafrost, setting, fill = thaw)) + geom_col(position 
   scale_y_discrete(limits = rev(setlev)) + scale_x_continuous(expand = expansion(mult = c(0, 0.12))) +
   scale_fill_manual(values = c("gradual only" = "#f4a582", "gradual + abrupt (current)" = ORANGE), breaks = c("gradual only", "gradual + abrupt (current)"), name = NULL) +
   labs(x = "Permafrost addition to the SCC ($ per tCO2)", y = NULL, title = "Permafrost's addition to the SCC: gradual thaw only vs with abrupt thaw",
-       subtitle = sprintf("SCM; controls fixed. Release by 2100 / 2200: gradual only %.0f / %.0f GtC, with abrupt %.0f / %.0f GtC",
+       subtitle = sprintf("SCM; controls fixed. Gross release by 2100 / 2200: gradual only %.0f / %.0f GtC, with abrupt %.0f / %.0f GtC",
                           GO$release_2100_GtC[GO$thaw == "gradual only"][1], GO$release_2200_GtC[GO$thaw == "gradual only"][1],
                           GO$release_2100_GtC[GO$thaw != "gradual only"][1], GO$release_2200_GtC[GO$thaw != "gradual only"][1])) +
   th + theme(panel.grid.major.y = element_blank(), axis.text.y = element_text(size = 12.5, colour = INK))

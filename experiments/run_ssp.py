@@ -1,7 +1,8 @@
 """
 Emissions-driven SSPs, 2020-2100: RCMIP v5.1.0 CO2 emissions (MAGICC fossil & industrial, AFOLU) and non-CO2
 effective radiative forcing (total minus CO2) into each carbon cycle, with and without permafrost, DICE 2023 two-box
-climate. Reference: RCMIP SSP CO2 concentrations (MAGICC). Output: data/outputs/ssp_emissions_driven.csv
+climate. Reference: RCMIP SSP CO2 concentrations (MAGICC). T2081_2100 = mean of the annual (start-of-year)
+warming values 2081-2100. Output: data/outputs/ssp_emissions_driven.csv
 """
 import os
 from multiprocessing import Pool
@@ -36,10 +37,10 @@ def job(a):
     ff, lu, non, _ = get(scen)
     cfg = dict(carbon=carbon, a2=D.A2_STD, rartp=D.RARTP_STD, E_fn=lambda y: (float(ff[int(y)]), float(lu[int(y)])),
                F_nonco2=lambda y: float(non[int(y)]))
-    if pf: cfg['perma'] = dict(m=1.0, abrupt='smooth')
+    if pf: cfg['perma'] = dict(m=1.0, abrupt='smooth', anchor2020=True)
     d = M.run(cfg, nyears=80)
     c = d['CO2ppm']
-    return dict(model=name, scenario=scen, ppm2020=c[0], d2050=c[30] - c[0], d2100=c[80] - c[0], T2100=d['TATM'][80],
+    return dict(model=name, scenario=scen, ppm2020=c[0], d2050=c[30] - c[0], d2100=c[80] - c[0], T2100=d['TATM'][80], T2081_2100=d['TATM'][61:81].mean(),
                 release2100=d['release'][80])
 
 

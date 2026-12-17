@@ -37,7 +37,9 @@ Simulations run 2020-2200 (RK4, dt = 0.05 yr); welfare and the SCC are evaluated
   lognormal frozen fraction of high-latitude warming, gradual thaw and refreeze, respiration of thawed carbon with a
   Q10 response, plus abrupt thaw following Armstrong McKay et al. (2022) (onset around 1.5 degC, 200-yr timescale,
   up to 50% additional thaw). Pools in 2020 come from an 1800-2020 spin-up from 865 PgC. Permafrost CO2 enters the
-  atmosphere (SCM) or the DFAIR reservoirs.
+  atmosphere (SCM) or the DFAIR reservoirs. All results here use `anchor2020=True`: only the release above its
+  2020 rate (0.81 PgC/yr) is added, since the 2020 flux is already implicit in the carbon cycles calibrated to observed
+  2020 CO2. Reported release (`release`) is gross.
 
 ### SCM feedback switches (`fbx` in `models/model.py`)
 `ocean` (buffer saturation), `oceanT` (ocean warming), `fert` (CO2 fertilisation), `photoT`, `vegT`, `soilT`
@@ -49,38 +51,39 @@ process at its pre-industrial response, over the spin-up as well.
 | | SCC 2020 ($/tCO2) | Peak warming (degC) | Warming 2100 / 2200 |
 |---|---|---|---|
 | DICE 2023 | 45.0 | 2.63 | 2.59 / 1.81 |
-| DICE 2023 + permafrost | 48.9 | 2.81 | 2.73 / 2.21 |
+| DICE 2023 + permafrost | 48.0 | 2.69 | 2.64 / 1.95 |
 | DICE-C | 45.6 | 2.59 | 2.56 / 1.53 |
-| DICE-CP | 49.9 | 2.77 | 2.71 / 1.92 |
+| DICE-CP | 48.8 | 2.65 | 2.62 / 1.66 |
 
 - **Evaluation.** The SCM's C4MIP feedbacks (1%/yr to 4xCO2) are land beta 0.81, ocean beta 0.86 PgC/ppm, land gamma
   -33, ocean gamma -21 PgC/degC, within the range of the 11 CMIP6 models in Arora et al. (2020). Splitting DFAIR by
   reservoir gives ocean beta 1.14 and ocean gamma -52, outside that range (fig. 1). Under emissions-driven SSPs, both
-  carbon cycles with permafrost track RCMIP/MAGICC CO2 (e.g. SSP2-4.5: SCM 184, DFAIR 193, MAGICC 188 ppm rise
-  2020-2100) and fall within AR6 assessed warming ranges (figs. 2-4).
-- **Permafrost** releases about 105 PgC by 2100 on the DICE path (38 PgC per degC). This sits within the AR6 range
+  carbon cycles with permafrost run somewhat below RCMIP/MAGICC CO2 (e.g. SSP2-4.5: SCM 163, DFAIR 172, MAGICC 188 ppm
+  rise 2020-2100) and fall within AR6 assessed warming ranges (figs. 2-4).
+- **Permafrost** releases about 103 PgC (gross) by 2100 on the DICE path (39 PgC per degC); about 65 PgC less than
+  that reaches the atmosphere because of the 2020 anchor. This sits within the AR6 range
   (18, 3.1-41 PgC/degC) but toward its top, consistent with Hector's own results (figs. 5-6). Its contribution to
-  warming after emissions stop (+0.10 degC at 50 yr) is consistent with MacDougall (2021) once his historical
-  thaw-lag term is included (fig. 7).
+  warming after emissions stop (+0.03 degC at 50 yr) is at the low end of MacDougall (2021); the 2020 anchor excludes
+  most of the historical thaw lag that he adds separately (fig. 7).
 - **SCC by process** (Shapley values, 2020 emission; fig. 8): with no carbon-cycle feedbacks the SCC is $42.8. Ocean
-  buffer saturation +13.8, ocean warming +2.2, plant respiration +6.2, soil respiration +7.8 and permafrost +3.3
-  raise it; CO2 fertilisation -14.2 and the photosynthesis temperature response -12.0 lower it; net +$7.1 ($49.9).
+  buffer saturation +13.6, ocean warming +2.2, plant respiration +6.2, soil respiration +7.9 and permafrost +2.7
+  raise it; CO2 fertilisation -14.4 and the photosynthesis temperature response -12.1 lower it; net +$6.0 ($48.8).
   Large opposing contributions nearly cancel. The same pattern holds for an emission in 2080 (fig. 9).
 - **Interactions** (fig. 10): only the ocean-buffer interactions keep the same sign across all settings of the other
   processes. A saturating ocean amplifies the effect of every land process on the SCC, sinks and sources alike.
 - **Discounting** (figs. 11-14; same physics and controls throughout, only the welfare weights change). In DICE 2023
   the rate of time preference is exp(rho + beta_clim * pi) - 1 with rho = 0.1% and a climate-risk premium
-  beta_clim * pi = 2.5%, so the premium, not rho, sets the rate. Permafrost adds $4.3 to the SCC (SCM) at the
-  DICE 2023 default, $4.7 with rho = 0, and $80 with beta_clim = 0. With the EPA 2023 rho-eta pairs (Table 2.4.2;
-  no climate-risk premium) it adds $88 / $67 / $50 for the 1.5 / 2.0 / 2.5% pairs. On DICE's deterministic
+  beta_clim * pi = 2.5%, so the premium, not rho, sets the rate. Permafrost adds $3.2 to the SCC (SCM) at the
+  DICE 2023 default, $3.5 with rho = 0, and $56 with beta_clim = 0. With the EPA 2023 rho-eta pairs (Table 2.4.2;
+  no climate-risk premium) it adds $62 / $47 / $35 for the 1.5 / 2.0 / 2.5% pairs. On DICE's deterministic
   growth path those pairs imply near-term (2020-2030) consumption discount rates of 2.1 / 2.7 / 3.3%, not the
   1.5 / 2.0 / 2.5% EPA calibrated them to under stochastic growth. The DICE 2023 default implies 4.5%. Across a
-  premium x eta grid the permafrost increment ranges from $4 to $121; it depends mostly on the premium (fig. 12).
+  premium x eta grid the permafrost increment ranges from $3 to $86; it depends mostly on the premium (fig. 12).
 - **Timing and the 2200 horizon.** The undiscounted permafrost increment in marginal damages is at its maximum in
-  2200 and still rising by 2.1%/yr (SCM; 2.4%/yr DFAIR). At the DICE 2023 default, 43% of the permafrost SCC
-  increment (to 2200) accrues by 2100 and half by 2110; the discounted increment is falling slowly at 2200
-  (-0.4%/yr). With beta_clim = 0 or the EPA pairs, only 8-9% accrues by 2100, half not until about 2170, and the
-  discounted increment is still growing at 2200 (2-3%/yr). So under low discount rates the permafrost SCC to 2200
+  2200 and still rising by 1.7%/yr (SCM; 2.0%/yr DFAIR). At the DICE 2023 default, 45% of the permafrost SCC
+  increment (to 2200) accrues by 2100 and half by 2108; the discounted increment is falling slowly at 2200
+  (-0.9%/yr). With beta_clim = 0 or the EPA pairs, only 9-10% accrues by 2100, half not until about 2167-2170, and the
+  discounted increment is still growing at 2200 (1.6-2.5%/yr). So under low discount rates the permafrost SCC to 2200
   is a lower bound, and the horizon, not the physics before 2100, dominates it. See
   `data/outputs/discounting_settings.csv` for each setting.
 
@@ -122,9 +125,9 @@ A single run:
 ```python
 import sys; sys.path.insert(0, "models")
 import model, dice2023
-cfg = dict(carbon="scm", perma=dict(m=1.0, abrupt="smooth"), a2=dice2023.A2_STD, rartp=dice2023.RARTP_STD)
+cfg = dict(carbon="scm", perma=dict(m=1.0, abrupt="smooth", anchor2020=True), a2=dice2023.A2_STD, rartp=dice2023.RARTP_STD)
 d = model.run(cfg)                 # annual output 2020-2200: TATM, CO2ppm, release, Uacc, ...
-print(d["TATM"].max(), model.scc(cfg, 2020))     # 2.768 degC, 49.88 $/tCO2
+print(d["TATM"].max(), model.scc(cfg, 2020))     # 2.654 degC, 48.81 $/tCO2
 ```
 Switch processes with e.g. `cfg["fbx"] = dict(fert=0)`; scale permafrost respiration with `perma=dict(m=0.5, ...)`;
 change discounting with `rartp` and `eta` (e.g. `rartp=math.exp(0.002) - 1, eta=1.24` for the EPA 2.0% pair).

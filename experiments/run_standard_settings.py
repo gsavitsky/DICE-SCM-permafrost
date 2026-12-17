@@ -14,7 +14,7 @@ import numpy as np, pandas as pd
 import _paths
 from discounting_sets import STANDARD, disc_cfg
 
-PF_FULL = dict(m=1.0, abrupt='smooth'); PF_GRAD = dict(m=1.0, abrupt='none')
+PF_FULL = dict(m=1.0, abrupt='smooth', anchor2020=True); PF_GRAD = dict(m=1.0, abrupt='none', anchor2020=True)
 CONFIGS = {'SCM': dict(carbon='scm'), 'SCM + permafrost': dict(carbon='scm', perma=PF_FULL),
            'SCM + permafrost (gradual only)': dict(carbon='scm', perma=PF_GRAD),
            'DFAIR': dict(carbon='dfair'), 'DFAIR + permafrost': dict(carbon='dfair', perma=PF_FULL),

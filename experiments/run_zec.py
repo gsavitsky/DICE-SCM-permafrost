@@ -14,7 +14,7 @@ def job(a):
     import model as M, dice2023 as D
     carbon, pf = a
     cfg = dict(carbon=carbon, a2=D.A2_STD, rartp=D.RARTP_STD)
-    if pf: cfg['perma'] = dict(m=1.0, abrupt='smooth')
+    if pf: cfg['perma'] = dict(m=1.0, abrupt='smooth', anchor2020=True)
     exo = D.exo(2020.0); F20 = exo[4] + exo[5]
     E20, g, cum0, total = 11.0, 0.01, 633.5, 1000.0
     tz = 2020 + math.log(1 + g * (total - cum0) / E20) / math.log(1 + g)

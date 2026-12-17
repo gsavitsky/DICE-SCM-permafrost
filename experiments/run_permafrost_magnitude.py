@@ -27,7 +27,7 @@ MS = [0.1, 0.17, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 50.0]
 def job(a):
     import model as M, permafrost as PF
     carbon, m = a
-    pm = dict(m=m, abrupt='smooth')
+    pm = dict(m=m, abrupt='smooth', anchor2020=True)
     cfg = dict(carbon=carbon, perma=pm, **disc_cfg(0.001, 0.5, 0.95))
     b = M.run(cfg)
     Cp, Th, A, G = PF.state_2020(pm)

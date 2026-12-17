@@ -10,11 +10,11 @@ import _paths
 
 CASES = {
     'DICE 2023': dict(carbon='dfair'),
-    'DICE 2023 + permafrost (gradual only)': dict(carbon='dfair', perma=dict(m=1.0, abrupt='none')),
-    'DICE 2023 + permafrost': dict(carbon='dfair', perma=dict(m=1.0, abrupt='smooth')),
+    'DICE 2023 + permafrost (gradual only)': dict(carbon='dfair', perma=dict(m=1.0, abrupt='none', anchor2020=True)),
+    'DICE 2023 + permafrost': dict(carbon='dfair', perma=dict(m=1.0, abrupt='smooth', anchor2020=True)),
     'DICE-C (SCM)': dict(carbon='scm'),
-    'DICE-CP (SCM + permafrost, gradual only)': dict(carbon='scm', perma=dict(m=1.0, abrupt='none')),
-    'DICE-CP (SCM + permafrost)': dict(carbon='scm', perma=dict(m=1.0, abrupt='smooth')),
+    'DICE-CP (SCM + permafrost, gradual only)': dict(carbon='scm', perma=dict(m=1.0, abrupt='none', anchor2020=True)),
+    'DICE-CP (SCM + permafrost)': dict(carbon='scm', perma=dict(m=1.0, abrupt='smooth', anchor2020=True)),
 }
 
 

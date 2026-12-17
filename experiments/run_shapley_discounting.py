@@ -23,7 +23,7 @@ YRS = np.arange(2020, 2201)
 def job(c):
     import model as M, dice2023 as D
     cfg = dict(carbon='scm', fbx=dict(zip(PROC[:6], c[:6])), **disc_cfg(0.001, 0.5, 0.95))
-    if c[6]: cfg['perma'] = dict(m=1.0, abrupt='smooth')
+    if c[6]: cfg['perma'] = dict(m=1.0, abrupt='smooth', anchor2020=True)
     b = M.run(cfg); p = M.run(cfg, pulse=(2020, 1.0))
     L = np.array([D.exo(float(y))[0] for y in YRS])
     cb = np.array([x[0] for x in b['cons']]); cp = np.array([x[0] for x in p['cons']])
